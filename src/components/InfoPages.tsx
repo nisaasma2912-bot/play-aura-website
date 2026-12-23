@@ -281,7 +281,7 @@ function TermsContent() {
           3. Third-Party Game Content &amp; Intellectual Property
         </h2>
         <p className="text-sm sm:text-base text-[#5A657A]">
-          Play Aura&apos;s name, layout, and original site interface elements belong to Play Aura. Games featured or hosted on the platform may be owned by third-party developers, creators, or publishers. Play Aura does not claim ownership over third-party games, trademarks, logos, artwork, music, sound effects, or code; all such intellectual property remains with its respective owners.
+          Play Aura&apos;s original branding, website design, interface elements, and original artwork and assets created specifically for Play Aura are the intellectual property of Play Aura and may not be copied, reproduced, or redistributed without permission. Games and other content created by third-party developers remain the property of their respective owners. Play Aura does not claim ownership of third-party games or their original content. Any third-party trademarks, logos, music, sound effects, or other materials remain the property of their respective rights holders.
         </p>
       </section>
 
@@ -299,7 +299,7 @@ function TermsContent() {
           5. User Responsibilities &amp; Suggestion Rules
         </h2>
         <ul className="list-disc pl-6 space-y-1.5 text-sm sm:text-base text-[#5A657A]">
-          <li>Do not attempt to disrupt gameplay, probe vulnerabilities, scrape content abusively, or gain unauthorized access to the Admin dashboard or database.</li>
+          <li>Do not attempt to disrupt gameplay, probe vulnerabilities, scrape content abusively, or gain unauthorized access to the website or its systems.</li>
           <li>Do not send automated spam, promotional links, harmful payloads, or personal contact details (such as names, emails, or phone numbers) through the Game Suggestion box.</li>
           <li>Play Aura may moderate, archive, or delete suggestions and block anonymous visitor identifiers linked to spam or abuse.</li>
         </ul>
@@ -336,6 +336,15 @@ function AboutContent({ onNavigate }: { onNavigate: (view: ActiveView) => void }
         </h2>
         <p>
           <strong className="text-[#2B3445]">Play Aura</strong> is an online browser games website created to make finding and playing web games effortless, friendly, and instant. You do not need to download apps, install plugins, or sign up for a player account to enjoy the site.
+        </p>
+      </section>
+
+      <section className="space-y-3 text-sm sm:text-base text-[#5A657A]">
+        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#2B3445]">
+          An Independent Creative Project
+        </h2>
+        <p>
+          Play Aura is an independent project built with creativity, care, and a love for online games. It is developed by a solo creator who designs and creates original artwork and visual assets for the platform. From the visual style to the little details across the website, every element is thoughtfully developed to create a welcoming and enjoyable gaming experience. Play Aura continues to grow through original ideas, creative work, and a passion for making browser gaming accessible and fun.
         </p>
       </section>
 
