@@ -25,8 +25,20 @@ interface GamePlayerOverlayProps {
 }
 
 function injectBaseHref(html: string, baseDirUrl: string): string {
-  const safeBase = baseDirUrl.replace(/"/g, '&quot;');
+  const safeBase = baseDirUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   const baseTag = `<base href="${safeBase}">`;
+
+  // Vite builds often emit root-relative resource URLs (/assets/...). A base
+  // tag alone cannot fix leading slashes, so redirect HTML resource attributes
+  // into this game's own folder in Supabase Storage.
+  const htmlWithStoragePaths = html.replace(
+    /<(script|link|img|source|video|audio)\\b([^>]*?)\\b(src|href|poster)=(['"])(\\/[^'"]*)\\4([^>]*)>/gi,
+    (tag, element, before, attribute, quote, value, after) => {
+      if (value.startsWith('//')) return tag;
+      return `<${element}${before}${attribute}=${quote}${safeBase}${value.slice(1)}${quote}${after}>`;
+    }
+  );
+
   const svgFallbackScript = `<script data-playaura-svg-fix="true">
 (function() {
   window.addEventListener('error', function(e) {
@@ -42,17 +54,21 @@ function injectBaseHref(html: string, baseDirUrl: string): string {
   }, true);
 })();
 </script>`;
-  const headInjection = `${baseTag}\n${svgFallbackScript}`;
-  if (/<base\b[^>]*>/i.test(html)) {
-    return html;
+  const headInjection = `${baseTag}\\n${svgFallbackScript}`;
+  let preparedHtml = htmlWithStoragePaths;
+
+  // Replace a build-time base such as href="/"; it is not valid for a
+  // per-game folder hosted in Supabase Storage.
+  if (/<base\\b[^>]*>/i.test(preparedHtml)) {
+    preparedHtml = preparedHtml.replace(/<base\\b[^>]*>/i, `${baseTag}\\n${svgFallbackScript}`);
+  } else if (/<head\\b[^>]*>/i.test(preparedHtml)) {
+    preparedHtml = preparedHtml.replace(/<head\\b[^>]*>/i, (match) => `${match}\\n${headInjection}`);
+  } else if (/<html\\b[^>]*>/i.test(preparedHtml)) {
+    preparedHtml = preparedHtml.replace(/<html\\b[^>]*>/i, (match) => `${match}\\n<head>${headInjection}</head>`);
+  } else {
+    preparedHtml = `<head>${headInjection}</head>\\n${preparedHtml}`;
   }
-  if (/<head\b[^>]*>/i.test(html)) {
-    return html.replace(/<head\b[^>]*>/i, (match) => `${match}\n${headInjection}`);
-  }
-  if (/<html\b[^>]*>/i.test(html)) {
-    return html.replace(/<html\b[^>]*>/i, (match) => `${match}\n<head>${headInjection}</head>`);
-  }
-  return `<head>${headInjection}</head>\n${html}`;
+  return preparedHtml;
 }
 
 export function GamePlayerOverlay({
@@ -127,17 +143,13 @@ export function GamePlayerOverlay({
           throw new Error(`Could not load game entry (${res.status}).`);
         }
 
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (contentType.includes('text/html')) {
-          if (!cancelled) {
-            setResolvedSrcDoc(undefined);
-            setResolvedSrcUrl(entryUrl);
-            setLoadingEntry(false);
-          }
-          return;
-        }
-
+        // Always render the fetched entry through srcDoc. This applies the
+        // storage-folder base URL and fixes root-relative HTML assets even when
+        // Supabase correctly labels the object as text/html.
         const htmlText = await res.text();
+        if (!/<(?:!doctype\\s+html|html\\b|head\\b|body\\b)/i.test(htmlText)) {
+          throw new Error('The hosted game entry did not return an HTML document.');
+        }
         const baseDirUrl = entryUrl.slice(0, entryUrl.lastIndexOf('/') + 1);
         const preparedHtml = injectBaseHref(htmlText, baseDirUrl);
 
