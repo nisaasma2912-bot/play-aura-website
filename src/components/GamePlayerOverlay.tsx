@@ -407,7 +407,7 @@ export function GamePlayerOverlay({
                 srcDoc={resolvedSrcDoc}
                 title={game.title}
                 sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-                allow="fullscreen"
+                allow="autoplay; fullscreen"
                 className="w-full h-full border-0 block"
               />
             )}
