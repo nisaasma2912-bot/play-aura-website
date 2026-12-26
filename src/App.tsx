@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Gamepad2, Loader2, RefreshCw, SearchX } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Gamepad2, Loader2, RefreshCw, SearchX } from 'lucide-react';
 import { AdSenseSlot } from './components/AdSenseSlot';
 import { AdminPortal } from './components/AdminPortal';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
@@ -36,6 +36,7 @@ import {
 import type {
   AdminUserSession,
   GameRecord,
+  GAME_CATEGORIES,
   VisitorConversationRecord,
 } from './types/game';
 
@@ -605,81 +606,44 @@ export default function App() {
                 </div>
               </section>
 
-              {/* Published Games Grid / Friendly Empty State */}
-              <section
-                aria-label="Published games"
-                className="w-full mx-auto px-2 sm:px-6 lg:px-8 pt-2 pb-12 md:pb-6"
-              >
+              {/* Category rows */}
+              <section aria-label="Game categories" className="w-full mx-auto px-3 sm:px-6 lg:px-8 pt-2 pb-12 md:pb-6 space-y-7">
                 {loadingGames ? (
-                  <div className="max-w-md mx-auto rounded-[32px] bg-white/95 backdrop-blur-sm border-2 border-[#CBE7FA] p-10 text-center bubble-shadow space-y-3 my-6">
-                    <Loader2
-                      className="w-8 h-8 animate-spin text-[#1E5B8A] mx-auto"
-                      aria-hidden="true"
-                    />
-                    <p className="font-display text-xl font-bold text-[#2B3445]">
-                      Loading Play Aura games...
-                    </p>
+                  <div className="max-w-md mx-auto rounded-[32px] bg-white/95 border-2 border-[#CBE7FA] p-8 text-center bubble-shadow">
+                    <Loader2 className="w-7 h-7 animate-spin text-[#1E5B8A] mx-auto mb-2" aria-hidden="true" />
+                    <p className="font-display text-lg font-bold text-[#2B3445]">Loading games...</p>
                   </div>
                 ) : loadError ? (
-                  <div
-                    role="alert"
-                    className="max-w-md mx-auto rounded-[32px] bg-white/95 backdrop-blur-sm border-2 border-[#EAE5FA] p-8 text-center bubble-shadow space-y-4 my-6"
-                  >
-                    <div className="w-12 h-12 mx-auto rounded-full bg-[#EAE5FA] text-[#4B3D8F] flex items-center justify-center">
-                      <AlertCircle className="w-6 h-6" aria-hidden="true" />
-                    </div>
-                    <h2 className="font-display text-2xl font-bold text-[#2B3445]">
-                      Could not load games
-                    </h2>
+                  <div role="alert" className="max-w-md mx-auto rounded-[32px] bg-white/95 border-2 border-[#EAE5FA] p-8 text-center bubble-shadow space-y-4">
+                    <AlertCircle className="w-7 h-7 text-[#4B3D8F] mx-auto" aria-hidden="true" />
+                    <h2 className="font-display text-2xl font-bold text-[#2B3445]">Could not load games</h2>
                     <p className="text-sm text-[#5A657A]">{loadError}</p>
-                    <button
-                      type="button"
-                      onClick={() => void loadPublishedGames()}
-                      className="bubble-button inline-flex items-center gap-2 rounded-full bg-[#BFEAD6] hover:bg-[#A9E0C6] text-[#1D6B52] px-6 py-2.5 text-sm font-bold cursor-pointer"
-                    >
-                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                      <span>Try Again</span>
+                    <button type="button" onClick={() => void loadPublishedGames()} className="bubble-button inline-flex items-center gap-2 rounded-full bg-[#BFEAD6] hover:bg-[#A9E0C6] text-[#1D6B52] px-6 py-2.5 text-sm font-bold cursor-pointer">
+                      <RefreshCw className="w-4 h-4" aria-hidden="true" /> Try Again
                     </button>
                   </div>
                 ) : publishedGames.length === 0 ? (
-                  <div className="max-w-lg mx-auto rounded-[32px] bg-white/95 backdrop-blur-sm border-2 border-[#D8F3E5] p-8 sm:p-10 text-center bubble-shadow space-y-4 my-6">
-                    <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-[#D8F3E5] via-[#DDF0FC] to-[#EAE5FA] text-[#1D6B52] flex items-center justify-center border border-[#BFEAD6]">
-                      <Gamepad2 className="w-8 h-8" aria-hidden="true" />
-                    </div>
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2B3445] text-balance">
-                      No games yet! New adventures are coming soon.
-                    </h2>
-                  </div>
-                ) : filteredGames.length === 0 ? (
-                  <div className="max-w-md mx-auto rounded-[32px] bg-white/95 backdrop-blur-sm border-2 border-[#EAE5FA] p-8 text-center bubble-shadow space-y-4 my-6">
-                    <div className="w-12 h-12 mx-auto rounded-full bg-[#EAE5FA] text-[#4B3D8F] flex items-center justify-center">
-                      <SearchX className="w-6 h-6" aria-hidden="true" />
-                    </div>
-                    <h2 className="font-display text-2xl font-bold text-[#2B3445]">
-                      No matching games found
-                    </h2>
-                    <p className="text-sm text-[#5A657A]">
-                      We couldn&apos;t find a game matching &ldquo;{searchQuery.trim()}&rdquo;. Try another name or clear your search.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="bubble-button rounded-full bg-[#BFEAD6] hover:bg-[#A9E0C6] text-[#1D6B52] px-6 py-2.5 text-sm font-bold cursor-pointer"
-                    >
-                      Clear Search
-                    </button>
+                  <div className="max-w-lg mx-auto rounded-[32px] bg-white/95 border-2 border-[#D8F3E5] p-8 text-center bubble-shadow">
+                    <Gamepad2 className="w-9 h-9 mx-auto mb-3 text-[#1D6B52]" aria-hidden="true" />
+                    <h2 className="font-display text-2xl font-bold text-[#2B3445]">More games are coming soon</h2>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-6">
-                    {filteredGames.map((game, idx) => (
-                      <GameCard
-                        key={game.id}
-                        game={game}
-                        index={idx}
-                        onPlay={handleOpenGame}
-                      />
-                    ))}
-                  </div>
+                  <>
+                    {GAME_CATEGORIES.map((category) => {
+                      const categoryGames = filteredGames.filter((game) => (game.categories || []).includes(category));
+                      if (categoryGames.length === 0) return null;
+                      return <CategoryGameRow key={category} title={category} games={categoryGames} onPlay={handleOpenGame} />;
+                    })}
+                    {searchQuery.trim() && filteredGames.length === 0 && (
+                      <div className="max-w-md mx-auto rounded-[28px] bg-white/95 border-2 border-[#EAE5FA] p-8 text-center space-y-3">
+                        <SearchX className="w-7 h-7 mx-auto text-[#4B3D8F]" aria-hidden="true" />
+                        <h2 className="font-display text-xl font-bold text-[#2B3445]">No matching games found</h2>
+                        <p className="text-sm text-[#5A657A]">Try another game title or clear your search.</p>
+                        <button type="button" onClick={() => setSearchQuery('')} className="bubble-button rounded-full bg-[#BFEAD6] px-6 py-2 text-sm font-bold text-[#1D6B52]">Clear Search</button>
+                      </div>
+                    )}
+                    <p className="text-center font-display text-lg sm:text-xl font-bold text-[#5A657A] pt-2">More games are coming soon</p>
+                  </>
                 )}
 
                 {/* Original, visitor-focused homepage information */}
@@ -697,19 +661,19 @@ export default function App() {
                       <h3 className="font-display text-lg font-bold text-[#1D6B52]">How to Play</h3>
                       <ol className="list-decimal pl-5 space-y-1.5 text-sm text-[#5A657A]">
                         <li>Browse the game cards or search for a title.</li>
-                        <li>Select Play Now to open the game player.</li>
-                        <li>Use the game’s own controls; scroll below the player for instructions when they are available.</li>
+                        <li>Click Play to launch the game in the on-page player.</li>
+                        <li>Follow the controls shown with each game.</li>
                       </ol>
                     </div>
                     <div className="rounded-2xl bg-[#DDF0FC]/55 border border-[#CBE7FA] p-4 sm:p-5 space-y-2">
                       <h3 className="font-display text-lg font-bold text-[#1E5B8A]">Game Information</h3>
                       <p className="text-sm leading-relaxed text-[#5A657A]">
-                        Discover each game’s goal, helpful tips, and controls whenever those details are available. Pick a title, press Play, and enjoy your next adventure right here on Play Aura.
+                        Each game page includes its objective, tips, and controls to help you play. Choose a game and start playing right here on Play Aura.
                       </p>
                     </div>
                   </div>
                   <p className="text-xs leading-relaxed text-[#68758A]">
-                    Game performance and controls can vary by browser, device, and the individual game. If a game does not load, use the player’s Back button and contact Play Aura through the Contact Us page.
+                    If a game does not load, refresh the page or contact us through the Contact Us page.
                   </p>
                 </section>
 
@@ -787,5 +751,45 @@ export default function App() {
         }}
       />
     </div>
+  );
+}
+
+
+function CategoryGameRow({
+  title,
+  games,
+  onPlay,
+}: {
+  title: string;
+  games: GameRecord[];
+  onPlay: (game: GameRecord) => void;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const scroll = (direction: -1 | 1) => {
+    if (!rowRef.current) return;
+    rowRef.current.scrollBy({ left: direction * Math.max(260, rowRef.current.clientWidth * 0.8), behavior: 'smooth' });
+  };
+
+  return (
+    <section aria-label={title} className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#2B3445]">{title}</h2>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => scroll(-1)} aria-label={`Scroll ${title} left`} className="w-9 h-9 rounded-full bg-white border border-[#CBE7FA] text-[#1E5B8A] flex items-center justify-center hover:bg-[#DDF0FC]">
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button type="button" onClick={() => scroll(1)} aria-label={`Scroll ${title} right`} className="w-9 h-9 rounded-full bg-white border border-[#CBE7FA] text-[#1E5B8A] flex items-center justify-center hover:bg-[#DDF0FC]">
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+      <div ref={rowRef} className="flex gap-3 sm:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:thin]">
+        {games.map((game, index) => (
+          <div key={game.id} className="w-[44%] min-w-[44%] sm:w-[30%] sm:min-w-[30%] lg:w-[23%] lg:min-w-[23%] snap-start">
+            <GameCard game={game} index={index} onPlay={onPlay} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
