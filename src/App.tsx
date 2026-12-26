@@ -630,7 +630,7 @@ export default function App() {
                 ) : (
                   <>
                     {filteredGames.length > 0 && (
-                      <CategoryGameRow title="All Games" games={filteredGames} onPlay={handleOpenGame} />
+                      <AllGamesGrid games={filteredGames} onPlay={handleOpenGame} />
                     )}
                     {GAME_CATEGORIES.map((category) => {
                       const categoryGames = filteredGames.filter((game) => (game.categories || []).includes(category));
@@ -758,6 +758,25 @@ export default function App() {
 }
 
 
+function AllGamesGrid({
+  games,
+  onPlay,
+}: {
+  games: GameRecord[];
+  onPlay: (game: GameRecord) => void;
+}) {
+  return (
+    <section aria-label="All Games" className="space-y-3">
+      <h2 className="font-display text-xl sm:text-2xl font-bold text-[#2B3445]">All Games</h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        {games.map((game, index) => (
+          <GameCard key={game.id} game={game} index={index} onPlay={onPlay} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function CategoryGameRow({
   title,
   games,
@@ -786,10 +805,10 @@ function CategoryGameRow({
           </button>
         </div>
       </div>
-      <div ref={rowRef} className="flex gap-3 sm:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:thin]">
+      <div ref={rowRef} className="flex gap-2 sm:gap-3 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:thin]">
         {games.map((game, index) => (
-          <div key={game.id} className="w-[68%] min-w-[68%] sm:w-[44%] sm:min-w-[44%] lg:w-[31%] lg:min-w-[31%] snap-start">
-            <GameCard game={game} index={index} onPlay={onPlay} />
+          <div key={game.id} className="w-[30%] min-w-[30%] sm:w-[clamp(76px,8vw,104px)] sm:min-w-[clamp(76px,8vw,104px)] lg:w-[clamp(84px,6vw,112px)] lg:min-w-[clamp(84px,6vw,112px)] snap-start">
+            <GameCard game={game} index={index} onPlay={onPlay} compact />
           </div>
         ))}
       </div>
