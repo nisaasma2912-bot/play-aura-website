@@ -788,7 +788,7 @@ function CategoryGameRow({
       </div>
       <div ref={rowRef} className="flex gap-3 sm:gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:thin]">
         {games.map((game, index) => (
-          <div key={game.id} className="w-[44%] min-w-[44%] sm:w-[30%] sm:min-w-[30%] lg:w-[23%] lg:min-w-[23%] snap-start">
+          <div key={game.id} className="w-[68%] min-w-[68%] sm:w-[44%] sm:min-w-[44%] lg:w-[31%] lg:min-w-[31%] snap-start">
             <GameCard game={game} index={index} onPlay={onPlay} />
           </div>
         ))}
