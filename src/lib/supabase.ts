@@ -21,7 +21,7 @@ import { getVisitorTokenHash } from './visitorToken';
 import { slugifyGameTitle } from './zipValidator';
 
 export const GAMES_BUCKET = 'games' as const;
-export const THUMBNAILS_BUCKET = 'thumbnails.' as const;
+export const THUMBNAILS_BUCKET = 'thumbnails' as const;
 
 function sanitizeEnvValue(raw: string | undefined): string {
   if (!raw) return '';
