@@ -1,5 +1,8 @@
 export type GameStatus = 'draft' | 'published' | 'unpublished';
 
+export const GAME_CATEGORIES = ["Car Games","Puzzle Games","Action Games","Educational Games","Skill Games","Fighting Games","Beauty Games","Adventure Games"] as const;
+export type GameCategory = (typeof GAME_CATEGORIES)[number];
+
 export interface GameRecord {
   id: string;
   title: string;
@@ -11,6 +14,7 @@ export interface GameRecord {
   mouseControls?: string;
   touchControls?: string;
   tips?: string;
+  categories: string[];
   thumbnailUrl: string;
   gameEntryUrl: string;
   gameSrcDoc?: string;
