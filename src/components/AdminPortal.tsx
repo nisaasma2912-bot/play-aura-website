@@ -33,11 +33,11 @@ import {
 } from '../lib/supabase';
 import { buildLocalZipPreviewHtml, validateAndExtractGameZip } from '../lib/zipValidator';
 import { GameThumbnail } from './GameThumbnail';
+import { GAME_CATEGORIES } from '../types/game';
 import type {
   AdminUserSession,
   GameRecord,
   GameStatus,
-  GAME_CATEGORIES,
   ZipValidationResult,
 } from '../types/game';
 
