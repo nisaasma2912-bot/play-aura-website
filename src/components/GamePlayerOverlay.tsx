@@ -426,6 +426,22 @@ export function GamePlayerOverlay({
         </aside>
       </div>
 
+      {recommendationGames.length > 0 && (
+        <section aria-label="More games to play" className="sm:hidden mt-4 px-1">
+          <h3 className="font-display text-lg font-bold text-[#2B3445] mb-2">More Games to Play</h3>
+          <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory" style={{ scrollbarWidth: 'thin' }}>
+            {recommendationGames.map((item, index) => (
+              <button key={'mobile-' + item.id} type="button" onClick={() => onPlayRecommendation(item)} title={item.title} aria-label={'Play ' + item.title} className="w-[112px] min-w-[112px] snap-start rounded-xl border border-[#CBE7FA] bg-white p-1.5 flex flex-col items-center gap-1 hover:bg-[#EAF7FF] cursor-pointer">
+                <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#FAF5E8]">
+                  <GameThumbnail src={item.thumbnailUrl} alt="" title={item.title} compact loading={index < 4 ? 'eager' : 'lazy'} imgClassName="w-full h-full object-cover" />
+                </div>
+                <span className="w-full text-[11px] text-center font-bold leading-tight text-[#2B3445] line-clamp-2">{item.title}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Separate Scrollable Game Information Section (only renders non-empty admin-provided sections) */}
       {hasAnyInfo && (
         <div className="game-player-information mt-3 sm:mt-8 w-full sm:max-w-[min(100%,calc(82dvh*16/9))] mx-auto">
