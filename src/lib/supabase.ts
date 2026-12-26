@@ -243,9 +243,9 @@ export async function fetchPublishedSupabaseGames(): Promise<GameRecord[]> {
   if (error) {
     throw new Error(error.message || 'Unable to load published games.');
   }
-  return ((data || []) as DbGameRow[])
-    .map(mapDbRow)
-    .filter((game) => game.status === 'published');
+  // is_published is the public catalogue flag. Do not additionally filter by
+  // the legacy status text: older published rows may have a stale status value.
+  return ((data || []) as DbGameRow[]).map(mapDbRow);
 }
 
 export async function fetchAllGamesForAdmin(): Promise<GameRecord[]> {
