@@ -14,7 +14,7 @@ export interface GameRecord {
   mouseControls?: string;
   touchControls?: string;
   tips?: string;
-  categories: string[];
+  categories?: string[];
   thumbnailUrl: string;
   gameEntryUrl: string;
   gameSrcDoc?: string;
