@@ -232,35 +232,40 @@ export async function signOutAdmin(): Promise<void> {
   await supabase.auth.signOut();
 }
 
+async function fetchGamesInPages(
+  query: ReturnType<NonNullable<typeof supabase>['from']>,
+): Promise<DbGameRow[]> {
+  const pageSize = 500;
+  const rows: DbGameRow[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await query.range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message || 'Unable to load games.');
+    const page = (data || []) as DbGameRow[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+}
+
 export async function fetchPublishedSupabaseGames(): Promise<GameRecord[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase
+  const query = supabase
     .from('games')
     .select('*')
     .eq('is_published', true)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    throw new Error(error.message || 'Unable to load published games.');
-  }
-  // is_published is the public catalogue flag. Do not additionally filter by
-  // the legacy status text: older published rows may have a stale status value.
-  return ((data || []) as DbGameRow[]).map(mapDbRow);
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+  return (await fetchGamesInPages(query)).map(mapDbRow);
 }
 
 export async function fetchAllGamesForAdmin(): Promise<GameRecord[]> {
-  if (!supabase) {
-    throw new Error('Supabase is not connected.');
-  }
-  const { data, error } = await supabase
+  if (!supabase) throw new Error('Supabase is not connected.');
+  const query = supabase
     .from('games')
     .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-  return ((data || []) as DbGameRow[]).map(mapDbRow);
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+  return (await fetchGamesInPages(query)).map(mapDbRow);
 }
 
 export interface CreateGameInput {
@@ -321,143 +326,116 @@ export async function uploadAndCreateGame(input: CreateGameInput): Promise<GameR
 
   const slug = `${slugifyGameTitle(input.title)}-${Date.now().toString(36)}`;
   const storageFolder = slug;
+  const uploadedGamePaths: string[] = [];
+  let uploadedThumbnailPath: string | null = null;
 
-  // 1. Upload thumbnail to exact "thumbnails." bucket if provided
-  let finalThumbnailUrl = input.thumbnailUrlFallback?.trim() || '';
-  if (input.thumbnailFile) {
-    input.onProgress?.('Uploading thumbnail image...', 10);
-    const { ext, contentType } = getThumbnailContentType(input.thumbnailFile);
-    const thumbPath = `${storageFolder}.${ext}`;
-    const thumbBlob = new Blob([input.thumbnailFile], { type: contentType });
-    const { error: thumbErr } = await supabase.storage
-      .from(THUMBNAILS_BUCKET)
-      .upload(thumbPath, thumbBlob, {
-        contentType,
-        upsert: false,
-      });
-
-    if (thumbErr) {
-      throw new Error(
-        formatStorageErrorMessage(
+  try {
+    let finalThumbnailUrl = input.thumbnailUrlFallback?.trim() || '';
+    if (input.thumbnailFile) {
+      input.onProgress?.('Uploading thumbnail image...', 10);
+      const { ext, contentType } = getThumbnailContentType(input.thumbnailFile);
+      uploadedThumbnailPath = `${storageFolder}.${ext}`;
+      const thumbBlob = new Blob([input.thumbnailFile], { type: contentType });
+      const { error: thumbErr } = await supabase.storage
+        .from(THUMBNAILS_BUCKET)
+        .upload(uploadedThumbnailPath, thumbBlob, { contentType, upsert: false });
+      if (thumbErr) {
+        throw new Error(formatStorageErrorMessage(
           'Thumbnail upload failed',
           THUMBNAILS_BUCKET,
           thumbErr as { message?: string; statusCode?: string | number; error?: string }
-        )
-      );
+        ));
+      }
+      const { data: pubThumb } = supabase.storage.from(THUMBNAILS_BUCKET).getPublicUrl(uploadedThumbnailPath);
+      if (!pubThumb?.publicUrl) throw new Error('Thumbnail uploaded, but Supabase did not return a public thumbnail URL.');
+      finalThumbnailUrl = pubThumb.publicUrl;
     }
 
-    const { data: pubThumb } = supabase.storage.from(THUMBNAILS_BUCKET).getPublicUrl(thumbPath);
-    if (!pubThumb?.publicUrl) {
-      throw new Error('Thumbnail uploaded, but Supabase did not return a public thumbnail URL.');
-    }
-    finalThumbnailUrl = pubThumb.publicUrl;
-  }
-
-  // 2. Upload every extracted HTML5 game file to exact "games" bucket preserving paths & folders
-  const totalFiles = input.extractedFiles.length;
-  const BATCH_SIZE = 4;
-  let uploadedCount = 0;
-
-  for (let i = 0; i < totalFiles; i += BATCH_SIZE) {
-    const batch = input.extractedFiles.slice(i, i + BATCH_SIZE);
-    await Promise.all(
-      batch.map(async (file) => {
+    const totalFiles = input.extractedFiles.length;
+    const BATCH_SIZE = 4;
+    let uploadedCount = 0;
+    for (let i = 0; i < totalFiles; i += BATCH_SIZE) {
+      const batch = input.extractedFiles.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(batch.map(async (file) => {
         const targetPath = `${storageFolder}/${file.relativePath}`;
         const blob = new Blob([new Uint8Array(file.data)], { type: file.contentType });
-        const { error: uploadErr } = await supabase!.storage
-          .from(GAMES_BUCKET)
-          .upload(targetPath, blob, {
-            contentType: file.contentType,
-            upsert: false,
-          });
-
+        const { error: uploadErr } = await supabase!.storage.from(GAMES_BUCKET).upload(targetPath, blob, {
+          contentType: file.contentType,
+          upsert: false,
+        });
         if (uploadErr) {
-          throw new Error(
-            formatStorageErrorMessage(
-              `Failed uploading "${file.relativePath}"`,
-              GAMES_BUCKET,
-              uploadErr as { message?: string; statusCode?: string | number; error?: string }
-            )
-          );
+          throw new Error(formatStorageErrorMessage(
+            `Failed uploading "${file.relativePath}"`,
+            GAMES_BUCKET,
+            uploadErr as { message?: string; statusCode?: string | number; error?: string }
+          ));
         }
+        return targetPath;
+      }));
+      uploadedGamePaths.push(...results);
+      uploadedCount += results.length;
+      const percent = totalFiles ? 15 + Math.round((uploadedCount / totalFiles) * 75) : 90;
+      input.onProgress?.(`Uploading game files (${uploadedCount}/${totalFiles})...`, percent);
+    }
 
-        uploadedCount += 1;
-        const percent = 15 + Math.round((uploadedCount / totalFiles) * 75);
-        input.onProgress?.(`Uploading game files (${uploadedCount}/${totalFiles})...`, percent);
-      })
-    );
-  }
+    input.onProgress?.('Saving game to library...', 94);
+    const { data: entryData } = supabase.storage.from(GAMES_BUCKET).getPublicUrl(`${storageFolder}/${input.entryPath}`);
+    const coreInsertPayload = {
+      title: input.title.trim(),
+      slug,
+      description: input.description.trim(),
+      thumbnail_url: finalThumbnailUrl,
+      game_entry_url: entryData.publicUrl,
+      storage_path: storageFolder,
+      status: input.status,
+      is_published: input.status === 'published',
+      categories: input.categories,
+    };
+    const extraColumns = {
+      how_to_play: (input.howToPlay || '').trim(),
+      objective: (input.objective || '').trim(),
+      keyboard_controls: (input.keyboardControls || '').trim(),
+      mouse_controls: (input.mouseControls || '').trim(),
+      touch_controls: (input.touchControls || '').trim(),
+      tips: (input.tips || '').trim(),
+    };
+    const hasExtraValues = Object.values(extraColumns).some((val) => val.length > 0);
+    let inserted: unknown = null;
+    let dbErr: { code?: string; message?: string } | null = null;
 
-  // 3. Resolve stable public entry URL and save database record
-  input.onProgress?.('Saving game to library...', 94);
-  const { data: entryData } = supabase.storage
-    .from(GAMES_BUCKET)
-    .getPublicUrl(`${storageFolder}/${input.entryPath}`);
-
-  const coreInsertPayload = {
-    title: input.title.trim(),
-    slug,
-    description: input.description.trim(),
-    thumbnail_url: finalThumbnailUrl,
-    game_entry_url: entryData.publicUrl,
-    storage_path: storageFolder,
-    status: input.status,
-    is_published: input.status === 'published',
-    categories: input.categories,
-  };
-
-  const extraColumns = {
-    how_to_play: (input.howToPlay || '').trim(),
-    objective: (input.objective || '').trim(),
-    keyboard_controls: (input.keyboardControls || '').trim(),
-    mouse_controls: (input.mouseControls || '').trim(),
-    touch_controls: (input.touchControls || '').trim(),
-    tips: (input.tips || '').trim(),
-  };
-  const hasExtraValues = Object.values(extraColumns).some((val) => val.length > 0);
-
-  let inserted: unknown = null;
-  let dbErr: { code?: string; message?: string } | null = null;
-
-  if (hasExtraValues) {
-    const attempt = await supabase
-      .from('games')
-      .insert({ ...coreInsertPayload, ...extraColumns })
-      .select()
-      .single();
-    inserted = attempt.data;
-    dbErr = attempt.error;
-
-    if (dbErr && isMissingGamesColumnError(dbErr)) {
-      const fallbackAttempt = await supabase
-        .from('games')
-        .insert(coreInsertPayload)
-        .select()
-        .single();
-      inserted = fallbackAttempt.data;
-      dbErr = fallbackAttempt.error;
-      if (!dbErr) {
-        input.onSchemaFallbackWarning?.(
+    if (hasExtraValues) {
+      const attempt = await supabase.from('games').insert({ ...coreInsertPayload, ...extraColumns }).select().single();
+      inserted = attempt.data;
+      dbErr = attempt.error;
+      if (dbErr && isMissingGamesColumnError(dbErr)) {
+        const fallbackAttempt = await supabase.from('games').insert(coreInsertPayload).select().single();
+        inserted = fallbackAttempt.data;
+        dbErr = fallbackAttempt.error;
+        if (!dbErr) input.onSchemaFallbackWarning?.(
           'Game saved with core Description. Run the additive game details SQL migration to enable saving separate How to Play, Objective, Controls, and Tips columns.'
         );
       }
+    } else {
+      const attempt = await supabase.from('games').insert(coreInsertPayload).select().single();
+      inserted = attempt.data;
+      dbErr = attempt.error;
     }
-  } else {
-    const attempt = await supabase
-      .from('games')
-      .insert(coreInsertPayload)
-      .select()
-      .single();
-    inserted = attempt.data;
-    dbErr = attempt.error;
-  }
+    if (dbErr || !inserted) throw new Error(`Could not save game record: ${dbErr?.message || 'Unknown error'}`);
 
-  if (dbErr || !inserted) {
-    throw new Error(`Could not save game record: ${dbErr?.message || 'Unknown error'}`);
+    input.onProgress?.('Upload complete!', 100);
+    return mapDbRow(inserted as DbGameRow);
+  } catch (error) {
+    // Best-effort rollback prevents orphaned game assets after a failed upload/save.
+    if (uploadedGamePaths.length) {
+      const { error: cleanupError } = await supabase.storage.from(GAMES_BUCKET).remove(uploadedGamePaths);
+      if (cleanupError) console.error('Play Aura upload cleanup failed for game files:', cleanupError.message);
+    }
+    if (uploadedThumbnailPath) {
+      const { error: cleanupError } = await supabase.storage.from(THUMBNAILS_BUCKET).remove([uploadedThumbnailPath]);
+      if (cleanupError) console.error('Play Aura upload cleanup failed for thumbnail:', cleanupError.message);
+    }
+    throw error;
   }
-
-  input.onProgress?.('Upload complete!', 100);
-  return mapDbRow(inserted as DbGameRow);
 }
 
 export async function updateGameAdmin(
@@ -601,16 +579,24 @@ export async function updateGameStatusAdmin(id: string, status: GameStatus): Pro
 }
 
 async function listFolderRecursive(client: SupabaseClient, prefix: string): Promise<string[]> {
-  const { data } = await client.storage.from(GAMES_BUCKET).list(prefix, { limit: 1000 });
-  if (!data || data.length === 0) return [];
+  const items: Array<{ name: string; id: string | null }> = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client.storage.from(GAMES_BUCKET).list(prefix, {
+      limit: pageSize,
+      offset,
+      sortBy: { column: 'name', order: 'asc' },
+    });
+    if (error) throw new Error(`Could not list game files for cleanup: ${error.message}`);
+    const page = data || [];
+    items.push(...page);
+    if (page.length < pageSize) break;
+  }
   const paths: string[] = [];
-  for (const item of data) {
+  for (const item of items) {
     const full = `${prefix}/${item.name}`;
-    if (item.id === null) {
-      paths.push(...(await listFolderRecursive(client, full)));
-    } else {
-      paths.push(full);
-    }
+    if (item.id === null) paths.push(...(await listFolderRecursive(client, full)));
+    else paths.push(full);
   }
   return paths;
 }
