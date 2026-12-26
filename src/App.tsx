@@ -557,7 +557,7 @@ export default function App() {
       {activeView !== 'admin' && (
         <div
           aria-hidden="true"
-          className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#8DE4FF]"
+          className="play-aura-fixed-background fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#8DE4FF]"
         >
           <img
             src="/assets/aistudio/40542a35-1e12-43b9-8f97-b48e5e80a59f_a6b16010.png"
