@@ -3,7 +3,7 @@ import { FloatingSocialButtons } from './FloatingSocialButtons';
 
 export type { ActiveView };
 
-const LOGO_SRC = '/play-aura-logo.svg';
+const LOGO_SRC = '/assets/aistudio/5bc4cd61-25ef-4236-a8bc-50f736f5221a_ba0fcba2.png';
 
 interface HeaderProps {
   activeView: ActiveView;
@@ -34,7 +34,7 @@ export function Header({
             alt="Play Aura controller logo"
             decoding="async"
             fetchPriority="high"
-            className="block h-9 w-10 sm:h-[68px] sm:w-[68px] object-contain object-center shrink-0 select-none"
+            className="block h-8 sm:h-[66px] w-auto max-w-[48px] sm:max-w-[124px] object-contain object-center shrink-0 select-none"
           />
           {activeView === 'home' ? (
             <h1 className="font-display text-xs sm:text-2xl font-bold tracking-tight leading-none text-[#2B3445]">
