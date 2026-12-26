@@ -629,6 +629,9 @@ export default function App() {
                   </div>
                 ) : (
                   <>
+                    {filteredGames.length > 0 && (
+                      <CategoryGameRow title="All Games" games={filteredGames} onPlay={handleOpenGame} />
+                    )}
                     {GAME_CATEGORIES.map((category) => {
                       const categoryGames = filteredGames.filter((game) => (game.categories || []).includes(category));
                       if (categoryGames.length === 0) return null;
