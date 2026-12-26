@@ -95,3 +95,24 @@
   .game-player-section.mobile-game-started .game-player-stage { display: flex !important; width: 100vw !important; height: 100dvh !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #000 !important; }
   .game-player-section.mobile-game-started .game-player-viewport { display: block !important; width: 100% !important; height: 100% !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; aspect-ratio: auto !important; flex: 1 1 auto !important; background: #000 !important; }
 }
+
+
+/* Keep the decorative diamond backdrop anchored to the viewport on mobile browsers. */
+.play-aura-fixed-background {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+  will-change: transform;
+  pointer-events: none;
+}
+.play-aura-fixed-background img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
