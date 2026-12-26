@@ -3,7 +3,7 @@ import { FloatingSocialButtons } from './FloatingSocialButtons';
 
 export type { ActiveView };
 
-const LOGO_SRC = '/assets/aistudio/5bc4cd61-25ef-4236-a8bc-50f736f5221a_ba0fcba2.png';
+const LOGO_SRC = '/play-aura-controller.png';
 
 interface HeaderProps {
   activeView: ActiveView;
