@@ -232,40 +232,43 @@ export async function signOutAdmin(): Promise<void> {
   await supabase.auth.signOut();
 }
 
-async function fetchGamesInPages(
-  query: ReturnType<NonNullable<typeof supabase>['from']>,
-): Promise<DbGameRow[]> {
-  const pageSize = 500;
+export async function fetchPublishedSupabaseGames(): Promise<GameRecord[]> {
+  if (!supabase) return [];
   const rows: DbGameRow[] = [];
+  const pageSize = 500;
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await query.range(from, from + pageSize - 1);
-    if (error) throw new Error(error.message || 'Unable to load games.');
+    const { data, error } = await supabase
+      .from('games')
+      .select('*')
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message || 'Unable to load published games.');
     const page = (data || []) as DbGameRow[];
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  return rows;
-}
-
-export async function fetchPublishedSupabaseGames(): Promise<GameRecord[]> {
-  if (!supabase) return [];
-  const query = supabase
-    .from('games')
-    .select('*')
-    .eq('is_published', true)
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false });
-  return (await fetchGamesInPages(query)).map(mapDbRow);
+  return rows.map(mapDbRow);
 }
 
 export async function fetchAllGamesForAdmin(): Promise<GameRecord[]> {
   if (!supabase) throw new Error('Supabase is not connected.');
-  const query = supabase
-    .from('games')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false });
-  return (await fetchGamesInPages(query)).map(mapDbRow);
+  const rows: DbGameRow[] = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('games')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message || 'Unable to load admin game library.');
+    const page = (data || []) as DbGameRow[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows.map(mapDbRow);
 }
 
 export interface CreateGameInput {
@@ -356,7 +359,7 @@ export async function uploadAndCreateGame(input: CreateGameInput): Promise<GameR
     let uploadedCount = 0;
     for (let i = 0; i < totalFiles; i += BATCH_SIZE) {
       const batch = input.extractedFiles.slice(i, i + BATCH_SIZE);
-      const results = await Promise.all(batch.map(async (file) => {
+      const results = await Promise.allSettled(batch.map(async (file) => {
         const targetPath = `${storageFolder}/${file.relativePath}`;
         const blob = new Blob([new Uint8Array(file.data)], { type: file.contentType });
         const { error: uploadErr } = await supabase!.storage.from(GAMES_BUCKET).upload(targetPath, blob, {
@@ -372,8 +375,13 @@ export async function uploadAndCreateGame(input: CreateGameInput): Promise<GameR
         }
         return targetPath;
       }));
-      uploadedGamePaths.push(...results);
-      uploadedCount += results.length;
+      const successfulPaths = results
+        .filter((result): result is PromiseFulfilledResult<string> => result.status === 'fulfilled')
+        .map((result) => result.value);
+      uploadedGamePaths.push(...successfulPaths);
+      uploadedCount += successfulPaths.length;
+      const failedUpload = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+      if (failedUpload) throw failedUpload.reason;
       const percent = totalFiles ? 15 + Math.round((uploadedCount / totalFiles) * 75) : 90;
       input.onProgress?.(`Uploading game files (${uploadedCount}/${totalFiles})...`, percent);
     }
