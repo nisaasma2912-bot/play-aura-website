@@ -74,6 +74,7 @@ interface DbGameRow {
   mouse_controls?: string | null;
   touch_controls?: string | null;
   tips?: string | null;
+  categories?: string[] | null;
   thumbnail_url?: string | null;
   game_entry_url?: string | null;
   game_url?: string | null;
@@ -126,6 +127,7 @@ function mapDbRow(row: DbGameRow): GameRecord {
     mouseControls: row.mouse_controls ?? '',
     touchControls: row.touch_controls ?? '',
     tips: row.tips ?? '',
+    categories: Array.isArray(row.categories) ? row.categories : [],
     thumbnailUrl: resolveThumbnailUrl(row.thumbnail_url),
     gameEntryUrl: row.game_entry_url || row.game_url || '',
     storagePath: row.storage_path,
@@ -270,6 +272,7 @@ export interface CreateGameInput {
   mouseControls?: string;
   touchControls?: string;
   tips?: string;
+  categories: string[];
   status: GameStatus;
   entryPath: string;
   extractedFiles: ExtractedGameFile[];
@@ -400,6 +403,7 @@ export async function uploadAndCreateGame(input: CreateGameInput): Promise<GameR
     storage_path: storageFolder,
     status: input.status,
     is_published: input.status === 'published',
+    categories: input.categories,
   };
 
   const extraColumns = {
@@ -467,6 +471,7 @@ export async function updateGameAdmin(
     mouseControls?: string;
     touchControls?: string;
     tips?: string;
+    categories: string[];
     thumbnailUrl: string;
     thumbnailFile?: File | null;
     status: GameStatus;
@@ -508,6 +513,7 @@ export async function updateGameAdmin(
     thumbnail_url: nextThumbUrl,
     status: updates.status,
     is_published: updates.status === 'published',
+    categories: updates.categories,
     updated_at: new Date().toISOString(),
   };
 
