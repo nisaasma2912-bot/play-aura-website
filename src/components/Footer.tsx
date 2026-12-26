@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { ActiveView } from '../types/game';
 
-const LOGO_SRC = '/play-aura-controller.png';
+const LOGO_SRC = '/assets/aistudio/5bc4cd61-25ef-4236-a8bc-50f736f5221a_ba0fcba2.png';
 
 interface FooterProps {
   activeView: ActiveView;
@@ -41,8 +41,8 @@ export function Footer({ activeView, onNavigate, onOpenCookieSettings }: FooterP
               <img
                 src={LOGO_SRC}
                 alt="Play Aura logo"
-                width={512}
-                height={512}
+                width={1536}
+                height={1024}
                 decoding="async"
                 className="h-10 sm:h-11 w-auto object-contain shrink-0 select-none"
               />
