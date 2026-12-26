@@ -37,6 +37,7 @@ import type {
   AdminUserSession,
   GameRecord,
   GameStatus,
+  GAME_CATEGORIES,
   ZipValidationResult,
 } from '../types/game';
 
@@ -88,6 +89,7 @@ export function AdminPortal({
   const [mouseControls, setMouseControls] = useState('');
   const [touchControls, setTouchControls] = useState('');
   const [tips, setTips] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
   const [initialStatus, setInitialStatus] = useState<GameStatus>('draft');
   const [thumbFile, setThumbFile] = useState<File | null>(null);
   const [thumbPreviewUrl, setThumbPreviewUrl] = useState<string>('');
@@ -112,6 +114,7 @@ export function AdminPortal({
   const [editMouseControls, setEditMouseControls] = useState('');
   const [editTouchControls, setEditTouchControls] = useState('');
   const [editTips, setEditTips] = useState('');
+  const [editCategories, setEditCategories] = useState<string[]>([]);
   const [editThumbUrl, setEditThumbUrl] = useState('');
   const [editThumbFile, setEditThumbFile] = useState<File | null>(null);
   const [editThumbPreviewUrl, setEditThumbPreviewUrl] = useState<string>('');
@@ -243,6 +246,7 @@ export function AdminPortal({
       mouseControls: mouseControls.trim(),
       touchControls: touchControls.trim(),
       tips: tips.trim(),
+      categories,
       thumbnailUrl: thumbPreviewUrl || thumbUrlInput.trim(),
       gameEntryUrl: '',
       gameSrcDoc: html,
@@ -262,6 +266,7 @@ export function AdminPortal({
     setMouseControls('');
     setTouchControls('');
     setTips('');
+    setCategories([]);
     setInitialStatus('draft');
     setThumbFile(null);
     setThumbUrlInput('');
@@ -298,6 +303,7 @@ export function AdminPortal({
         mouseControls,
         touchControls,
         tips,
+        categories,
         status: initialStatus,
         entryPath: zipValidation.entryPath,
         extractedFiles: zipValidation.files,
@@ -332,6 +338,7 @@ export function AdminPortal({
     setEditMouseControls(g.mouseControls || '');
     setEditTouchControls(g.touchControls || '');
     setEditTips(g.tips || '');
+    setEditCategories(g.categories || []);
     setEditThumbUrl(g.thumbnailUrl);
     setEditThumbFile(null);
     setEditStatus(g.status);
@@ -358,6 +365,7 @@ export function AdminPortal({
         mouseControls: editMouseControls,
         touchControls: editTouchControls,
         tips: editTips,
+        categories: editCategories,
         thumbnailUrl: editThumbUrl,
         thumbnailFile: editThumbFile,
         status: editStatus,
@@ -726,6 +734,8 @@ export function AdminPortal({
                   />
                 </div>
               </div>
+
+              <CategorySelector idPrefix="up-category" selected={categories} onChange={setCategories} />
 
               <div className="space-y-4">
                 <div>
@@ -1229,6 +1239,8 @@ export function AdminPortal({
                 />
               </div>
 
+              <CategorySelector idPrefix="ed-category" selected={editCategories} onChange={setEditCategories} />
+
               <div>
                 <label htmlFor="ed-status" className="block text-sm font-bold text-[#2B3445] mb-1">
                   Status
@@ -1440,5 +1452,42 @@ export function AdminPortal({
         </div>
       )}
     </section>
+  );
+}
+
+
+function CategorySelector({
+  idPrefix,
+  selected,
+  onChange,
+}: {
+  idPrefix: string;
+  selected: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const toggle = (category: string) => {
+    onChange(
+      selected.includes(category)
+        ? selected.filter((item) => item !== category)
+        : [...selected, category]
+    );
+  };
+
+  return (
+    <fieldset className="rounded-2xl bg-[#DDF0FC]/45 border border-[#CBE7FA] p-4">
+      <legend className="px-1 text-sm font-bold text-[#2B3445]">Game Categories</legend>
+      <p className="text-xs text-[#5A657A] mb-3">Choose one or more categories. A game can appear in multiple homepage rows.</p>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {GAME_CATEGORIES.map((category, index) => {
+          const id = `${idPrefix}-${index}`;
+          return (
+            <label key={category} htmlFor={id} className="flex items-center gap-2 rounded-xl bg-white/90 border border-[#CBE7FA] px-2.5 py-2 text-xs font-semibold text-[#2B3445] cursor-pointer">
+              <input id={id} type="checkbox" checked={selected.includes(category)} onChange={() => toggle(category)} className="accent-[#1D6B52]" />
+              <span>{category}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
