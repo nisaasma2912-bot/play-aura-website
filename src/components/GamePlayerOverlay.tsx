@@ -325,7 +325,7 @@ export function GamePlayerOverlay({
               ? 'game-player-stage fixed inset-1 sm:inset-2 z-50 rounded-[20px] sm:rounded-[24px] bg-[#FFFDF6] border-3 sm:border-4 border-[#BFEAD6] overflow-hidden flex flex-col bubble-shadow'
               : isFullscreen
                 ? 'game-player-stage w-screen h-screen bg-[#FFFDF6] overflow-hidden flex flex-col'
-                : 'game-player-stage w-full max-w-full lg:max-w-[calc((100dvh-112px)*16/9)] lg:h-[calc(100dvh-112px)] lg:aspect-auto rounded-[16px] sm:rounded-[24px] bg-[#FFFDF6] border-2 sm:border-3 border-[#CBE7FA] overflow-hidden bubble-shadow flex flex-col mx-auto'
+                : 'game-player-stage w-full max-w-full lg:max-w-none lg:w-full lg:h-[calc(100dvh-72px)] lg:aspect-auto rounded-[16px] sm:rounded-[24px] bg-[#FFFDF6] border-2 sm:border-3 border-[#CBE7FA] overflow-hidden bubble-shadow flex flex-col mx-auto'
           }
         >
           {activeMax && (
@@ -418,7 +418,7 @@ export function GamePlayerOverlay({
 
       {/* Separate Scrollable Game Information Section (only renders non-empty admin-provided sections) */}
       {hasAnyInfo && (
-        <div className="game-player-information mt-3 sm:mt-8 w-full sm:max-w-[min(100%,calc(82dvh*16/9))] mx-auto">
+        <div className="game-player-information mt-3 sm:mt-8 w-full max-w-none mx-auto">
           <div className="rounded-2xl sm:rounded-[32px] bg-transparent border-0 p-3 sm:p-8 space-y-6">
             <div className="border-b border-[#EAE3CE] pb-4">
               <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#2B3445] break-words">
@@ -432,7 +432,7 @@ export function GamePlayerOverlay({
                   <BookOpen className="w-5 h-5 text-[#1E5B8A] shrink-0" aria-hidden="true" />
                   <span>Description</span>
                 </h4>
-                <p className="text-sm sm:text-base text-[#202124] leading-relaxed whitespace-pre-line break-words">
+                <p className="text-base sm:text-lg text-[#202124] leading-relaxed whitespace-pre-line break-words">
                   {descriptionText}
                 </p>
               </div>
@@ -443,7 +443,7 @@ export function GamePlayerOverlay({
                 {howToPlayText && (
                   <div className="rounded-2xl bg-[#D8F3E5]/45 border border-[#BFEAD6] p-4 sm:p-5 space-y-2">
                     <h4 className="font-display text-lg font-bold text-[#1D6B52]">How to Play</h4>
-                    <p className="text-sm sm:text-base text-[#2B3445] leading-relaxed whitespace-pre-line break-words">
+                    <p className="text-base sm:text-lg text-[#2B3445] leading-relaxed whitespace-pre-line break-words">
                       {howToPlayText}
                     </p>
                   </div>
@@ -475,7 +475,7 @@ export function GamePlayerOverlay({
                         <Keyboard className="w-4 h-4 text-[#4B3D8F] shrink-0" aria-hidden="true" />
                         <span>Keyboard Controls</span>
                       </h5>
-                      <p className="text-sm text-[#202124] leading-relaxed whitespace-pre-line break-words">
+                      <p className="text-base sm:text-lg text-[#202124] leading-relaxed whitespace-pre-line break-words">
                         {keyboardControlsText}
                       </p>
                     </div>
@@ -487,7 +487,7 @@ export function GamePlayerOverlay({
                         <Mouse className="w-4 h-4 text-[#1E5B8A] shrink-0" aria-hidden="true" />
                         <span>Mouse Controls</span>
                       </h5>
-                      <p className="text-sm text-[#5A657A] leading-relaxed whitespace-pre-line break-words">
+                      <p className="text-base sm:text-lg text-[#202124] leading-relaxed whitespace-pre-line break-words">
                         {mouseControlsText}
                       </p>
                     </div>
