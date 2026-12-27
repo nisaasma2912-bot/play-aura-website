@@ -675,7 +675,7 @@ export function AdminPortal({
               {games.length === 0 && <p className="py-5 text-sm text-[#5A657A]">No games found.</p>}
             </div>
           )}
-          <button type="button" onClick={() => { setAdminSection('games'); setAdminSection('reactions'); }} className="bubble-button rounded-full bg-[#EAE5FA] px-4 py-2 text-sm font-bold text-[#4B3D8F]">Refresh counts</button>
+          <button type="button" onClick={async () => { setLoadingReactionCounts(true); setReactionCountsError(null); try { setReactionCounts(await fetchAllGameReactionCountsAdmin()); } catch (error) { setReactionCountsError(error instanceof Error ? error.message : 'Unable to load reaction counts.'); } finally { setLoadingReactionCounts(false); } }} className="bubble-button rounded-full bg-[#EAE5FA] px-4 py-2 text-sm font-bold text-[#4B3D8F]">Refresh counts</button>
         </section>
       ) : (
         <>
