@@ -9,7 +9,6 @@ import { GamePlayerOverlay } from './components/GamePlayerOverlay';
 import { GameSuggestionModal } from './components/GameSuggestionModal';
 import { Header, type ActiveView } from './components/Header';
 import { InfoPage } from './components/InfoPages';
-import { SearchBar } from './components/SearchBar';
 import { GAME_CATEGORIES } from './types/game';
 import { VisitorInboxModal } from './components/VisitorInboxModal';
 import { trackGameClose, trackGameOpen } from './lib/analytics';
