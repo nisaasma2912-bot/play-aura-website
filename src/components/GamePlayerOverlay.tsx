@@ -9,13 +9,14 @@ import {
   Maximize2,
   Minimize2,
   Mouse,
-  RotateCcw,
   Smartphone,
   Target,
-  X,
+  ThumbsDown,
+  ThumbsUp,
 } from 'lucide-react';
 import type { GameRecord } from '../types/game';
 import { GameThumbnail } from './GameThumbnail';
+import { fetchGameReactionTotals, submitGameReaction } from '../lib/supabase';
 
 interface GamePlayerOverlayProps {
   game: GameRecord;
@@ -84,6 +85,9 @@ export function GamePlayerOverlay({
   const [mobileGameStarted, setMobileGameStarted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExpandedFallback, setIsExpandedFallback] = useState(false);
+  const [reactionCounts, setReactionCounts] = useState({ likes: 0, unlikes: 0 });
+  const [reactionBusy, setReactionBusy] = useState(false);
+  const [reactionError, setReactionError] = useState<string | null>(null);
 
   const [resolvedSrcDoc, setResolvedSrcDoc] = useState<string | undefined>(game.gameSrcDoc);
   const [resolvedSrcUrl, setResolvedSrcUrl] = useState<string | undefined>(
@@ -95,6 +99,8 @@ export function GamePlayerOverlay({
   useEffect(() => {
     closedOnceRef.current = false;
     setMobileGameStarted(false);
+    setReactionError(null);
+    fetchGameReactionTotals(game.id).then(setReactionCounts).catch(() => {});
   }, [game.id]);
 
   const handleSafeClose = useCallback(() => {
@@ -281,63 +287,18 @@ export function GamePlayerOverlay({
       aria-label={`${game.title} game player`}
       className={`game-player-section w-full max-w-[1440px] mx-auto px-1 sm:px-4 lg:px-6 pt-2 sm:pt-5 pb-8 sm:pb-10 ${mobileGameStarted ? "mobile-game-started" : "mobile-game-preview"}`}
     >
-      {/* Player Control Bar */}
-      <div className="game-player-toolbar w-full sm:max-w-[min(100%,calc(82dvh*16/9))] mx-auto flex flex-nowrap items-center justify-between gap-1 landscape:gap-2 sm:gap-4 mb-2 sm:mb-4 bg-white/95 border-2 border-[#CBE7FA] rounded-2xl sm:rounded-full px-1.5 landscape:px-3 sm:px-5 py-1.5 sm:py-2 bubble-shadow">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={handleSafeClose}
-            className="bubble-button inline-flex items-center gap-1.5 rounded-full bg-[#FAF5E8] hover:bg-[#D8F3E5] text-[#2B3445] hover:text-[#1D6B52] px-2.5 landscape:px-4 sm:px-3.5 py-1.5 landscape:py-2 sm:py-2 text-xs landscape:text-sm sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span className="inline">Back</span>
-          </button>
-          <div className="min-w-0">
-            <h2 className="hidden sm:block font-display text-base sm:text-xl font-bold text-[#2B3445] truncate">
-              {game.title}
-            </h2>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            aria-label="Restart game"
-            className="bubble-button inline-flex items-center gap-1.5 rounded-full bg-[#EAE5FA] hover:bg-[#DFD7F8] text-[#4B3D8F] px-2 landscape:px-4 sm:px-3.5 py-1.5 landscape:py-2 sm:py-2 text-xs landscape:text-sm sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span className="inline">Restart</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={activeMax ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="bubble-button inline-flex items-center gap-1.5 rounded-full bg-[#D8F3E5] hover:bg-[#BFEAD6] text-[#1D6B52] px-2 landscape:px-4 sm:px-3.5 py-1.5 landscape:py-2 sm:py-2 text-xs landscape:text-sm sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {activeMax ? (
-              <Minimize2 className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span className="inline">{activeMax ? 'Exit Fullscreen' : 'Fullscreen'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSafeClose}
-            aria-label="Close game player"
-            className="bubble-button inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#FAF5E8] hover:bg-[#CBE7FA] text-[#2B3445] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={handleSafeClose}
+        aria-label="Back to games"
+        className="fixed top-3 left-3 sm:top-4 sm:left-4 z-40 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border-2 border-[#CBE7FA] text-[#2B3445] hover:bg-[#D8F3E5] bubble-shadow cursor-pointer"
+      >
+        <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+      </button>
 
       {/* Game viewport with compact recommendations on both sides */}
-      <div className="game-player-layout w-full max-w-[1600px] mx-auto grid grid-cols-1 sm:grid-cols-[clamp(52px,6vw,88px)_minmax(0,1fr)_clamp(52px,6vw,88px)] gap-1.5 sm:gap-2.5 items-start">
-        <aside aria-label="Recommended games left" className="mobile-landscape-hide hidden sm:flex flex-col items-center gap-2 sm:gap-3 pt-1">
+      <div className="game-player-layout w-full max-w-[1600px] mx-auto grid grid-cols-1 items-start">
+        <aside aria-label="Recommended games left" className="hidden">
           {recommendationGames.map((item, index) => (
             <button key={'left-' + item.id} type="button" onClick={() => onPlayRecommendation(item)} title={item.title} aria-label={'Play ' + item.title} className="w-full min-w-0 rounded-lg sm:rounded-xl border border-[#CBE7FA] bg-white p-1 sm:p-1.5 flex flex-col items-center gap-1 hover:bg-[#EAF7FF] cursor-pointer">
               <div className="w-full aspect-[4/3] overflow-hidden rounded-md bg-[#FAF5E8]">
@@ -364,7 +325,7 @@ export function GamePlayerOverlay({
               ? 'game-player-stage fixed inset-1 sm:inset-2 z-50 rounded-[20px] sm:rounded-[24px] bg-[#FFFDF6] border-3 sm:border-4 border-[#BFEAD6] overflow-hidden flex flex-col bubble-shadow'
               : isFullscreen
                 ? 'game-player-stage w-screen h-screen bg-[#FFFDF6] overflow-hidden flex flex-col'
-                : 'game-player-stage w-full max-w-full rounded-[16px] sm:rounded-[24px] bg-[#FFFDF6] border-2 sm:border-3 border-[#CBE7FA] overflow-hidden bubble-shadow flex flex-col'
+                : 'game-player-stage w-full max-w-full lg:max-w-[calc((100dvh-112px)*16/9)] lg:h-[calc(100dvh-112px)] lg:aspect-auto rounded-[16px] sm:rounded-[24px] bg-[#FFFDF6] border-2 sm:border-3 border-[#CBE7FA] overflow-hidden bubble-shadow flex flex-col mx-auto'
           }
         >
           {activeMax && (
@@ -384,7 +345,7 @@ export function GamePlayerOverlay({
             className={
               activeMax
                 ? 'w-full flex-1 min-h-0 bg-[#FFFDF6] relative'
-                : 'game-player-viewport game-viewport-frame w-full max-w-[min(100%,calc((100dvh-150px)*9/16))] aspect-[9/16] sm:max-w-full sm:aspect-video bg-[#FFFDF6] relative mx-auto'
+                : 'game-player-viewport game-viewport-frame w-full max-w-[min(100%,calc((100dvh-112px)*9/16))] aspect-[9/16] sm:max-w-full sm:aspect-video lg:aspect-auto lg:h-full lg:max-h-full bg-[#FFFDF6] relative mx-auto'
             }
           >
             {loadingEntry ? (
@@ -413,6 +374,19 @@ export function GamePlayerOverlay({
             )}
           </div>
         </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 py-3 sm:py-4">
+          <button type="button" onClick={() => void toggleFullscreen()} aria-label={activeMax ? "Exit fullscreen" : "Fullscreen"} className="bubble-button inline-flex items-center gap-2 rounded-full bg-[#D8F3E5] hover:bg-[#BFEAD6] text-[#1D6B52] px-5 py-2.5 text-sm font-bold cursor-pointer">
+            {activeMax ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            <span>{activeMax ? "Exit Fullscreen" : "Fullscreen"}</span>
+          </button>
+          <button type="button" disabled={reactionBusy} onClick={async () => { setReactionBusy(true); setReactionError(null); try { setReactionCounts(await submitGameReaction(game.id, "like")); } catch (e) { setReactionError(e instanceof Error ? e.message : "Could not save reaction."); } finally { setReactionBusy(false); } }} className="bubble-button inline-flex items-center gap-2 rounded-full bg-[#E4F5EA] hover:bg-[#D0EEDC] text-[#1D6B52] px-5 py-2.5 text-sm font-bold disabled:opacity-50 cursor-pointer">
+            <ThumbsUp className="w-4 h-4" /><span>Like</span><span className="tabular-nums">{reactionCounts.likes}</span>
+          </button>
+          <button type="button" disabled={reactionBusy} onClick={async () => { setReactionBusy(true); setReactionError(null); try { setReactionCounts(await submitGameReaction(game.id, "unlike")); } catch (e) { setReactionError(e instanceof Error ? e.message : "Could not save reaction."); } finally { setReactionBusy(false); } }} className="bubble-button inline-flex items-center gap-2 rounded-full bg-[#FCE8E8] hover:bg-[#F8DADA] text-[#9B3F4A] px-5 py-2.5 text-sm font-bold disabled:opacity-50 cursor-pointer">
+            <ThumbsDown className="w-4 h-4" /><span>Unlike</span><span className="tabular-nums">{reactionCounts.unlikes}</span>
+          </button>
+        </div>
+        {reactionError && <p role="status" className="text-center text-xs text-[#9B3F4A] pb-2">{reactionError}</p>}
         </div>
         <aside aria-label="Recommended games right" className="mobile-landscape-hide hidden sm:flex flex-col items-center gap-2 sm:gap-3 pt-1">
           {recommendationGames.map((item, index) => (
