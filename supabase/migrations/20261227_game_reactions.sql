@@ -55,3 +55,17 @@ as $$
 $$;
 revoke all on function public.get_game_reaction_counts() from public, anon;
 grant execute on function public.get_game_reaction_counts() to authenticated;
+
+create or replace function public.get_public_game_reaction_totals(p_game_id text)
+returns jsonb
+language sql security definer stable set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+    'likes', count(*) filter (where reaction = 'like'),
+    'unlikes', count(*) filter (where reaction = 'unlike')
+  )
+  from public.game_reactions
+  where game_id = p_game_id;
+$$;
+revoke all on function public.get_public_game_reaction_totals(text) from public;
+grant execute on function public.get_public_game_reaction_totals(text) to anon, authenticated;
