@@ -1175,3 +1175,45 @@ export async function markVisitorRepliesRead(
     readAt: payload.read_at ?? new Date().toISOString(),
   };
 }
+
+
+export interface GameReactionCounts {
+  gameId: string;
+  likes: number;
+  unlikes: number;
+}
+
+export async function fetchGameReactionTotals(gameId: string): Promise<{ likes: number; unlikes: number }> {
+  if (!supabase) return { likes: 0, unlikes: 0 };
+  const { data, error } = await supabase.rpc('get_public_game_reaction_totals', { p_game_id: gameId });
+  if (error) throw new Error(error.message || 'Unable to load game reactions.');
+  const payload = (data || {}) as { likes?: number; unlikes?: number };
+  return { likes: Number(payload.likes || 0), unlikes: Number(payload.unlikes || 0) };
+}
+
+export async function submitGameReaction(
+  gameId: string,
+  reaction: 'like' | 'unlike'
+): Promise<{ likes: number; unlikes: number }> {
+  if (!supabase) throw new Error('Game reactions are temporarily unavailable.');
+  const visitorTokenHash = await getVisitorTokenHash();
+  const { data, error } = await supabase.rpc('set_game_reaction', {
+    p_game_id: gameId,
+    p_visitor_token_hash: visitorTokenHash,
+    p_reaction: reaction,
+  });
+  if (error) throw new Error(error.message || 'Unable to save your reaction.');
+  const payload = (data || {}) as { likes?: number; unlikes?: number };
+  return { likes: Number(payload.likes || 0), unlikes: Number(payload.unlikes || 0) };
+}
+
+export async function fetchAllGameReactionCountsAdmin(): Promise<GameReactionCounts[]> {
+  if (!supabase) throw new Error('Supabase is not connected.');
+  const { data, error } = await supabase.rpc('get_game_reaction_counts');
+  if (error) throw new Error(error.message || 'Unable to load game reaction counts.');
+  return ((data || []) as Array<{ game_id: string; likes: number | string; unlikes: number | string }>).map((row) => ({
+    gameId: row.game_id,
+    likes: Number(row.likes || 0),
+    unlikes: Number(row.unlikes || 0),
+  }));
+}
