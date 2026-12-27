@@ -81,7 +81,7 @@ export function GamePlayerOverlay({
   const stageRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const closedOnceRef = useRef(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [reloadKey] = useState(0);
   const [mobileGameStarted, setMobileGameStarted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isExpandedFallback, setIsExpandedFallback] = useState(false);
