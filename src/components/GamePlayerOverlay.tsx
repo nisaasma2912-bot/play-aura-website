@@ -297,7 +297,7 @@ export function GamePlayerOverlay({
       </button>
 
       {/* Game viewport with compact recommendations on both sides */}
-      <div className="game-player-layout w-full max-w-[1600px] mx-auto grid grid-cols-1 items-start">
+      <div className="game-player-layout w-full max-w-none mx-auto grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_clamp(104px,11vw,156px)] gap-2 sm:gap-3 items-start">
         <aside aria-label="Recommended games left" className="hidden">
           {recommendationGames.map((item, index) => (
             <button key={'left-' + item.id} type="button" onClick={() => onPlayRecommendation(item)} title={item.title} aria-label={'Play ' + item.title} className="w-full min-w-0 rounded-lg sm:rounded-xl border border-[#CBE7FA] bg-white p-1 sm:p-1.5 flex flex-col items-center gap-1 hover:bg-[#EAF7FF] cursor-pointer">
@@ -359,7 +359,7 @@ export function GamePlayerOverlay({
                 <p className="font-display text-lg font-bold text-[#2B3445]">
                   Unable to start game
                 </p>
-                <p className="text-sm text-[#5A657A] max-w-md">{entryError}</p>
+                <p className="text-sm text-[#202124] max-w-md">{entryError}</p>
               </div>
             ) : (
               <iframe
@@ -388,7 +388,7 @@ export function GamePlayerOverlay({
         </div>
         {reactionError && <p role="status" className="text-center text-xs text-[#9B3F4A] pb-2">{reactionError}</p>}
         </div>
-        <aside aria-label="Recommended games right" className="hidden">
+        <aside aria-label="Recommended games right" className="hidden sm:grid grid-cols-2 gap-2 content-start">
           {recommendationGames.map((item, index) => (
             <button key={'right-' + item.id} type="button" onClick={() => onPlayRecommendation(item)} title={item.title} aria-label={'Play ' + item.title} className="w-full min-w-0 rounded-lg sm:rounded-xl border border-[#CBE7FA] bg-white p-1 sm:p-1.5 flex flex-col items-center gap-1 hover:bg-[#EAF7FF] cursor-pointer">
               <div className="w-full aspect-[4/3] overflow-hidden rounded-md bg-[#FAF5E8]">
@@ -432,7 +432,7 @@ export function GamePlayerOverlay({
                   <BookOpen className="w-5 h-5 text-[#1E5B8A] shrink-0" aria-hidden="true" />
                   <span>Description</span>
                 </h4>
-                <p className="text-sm sm:text-base text-[#5A657A] leading-relaxed whitespace-pre-line break-words">
+                <p className="text-sm sm:text-base text-[#202124] leading-relaxed whitespace-pre-line break-words">
                   {descriptionText}
                 </p>
               </div>
@@ -451,7 +451,7 @@ export function GamePlayerOverlay({
 
                 {objectiveText && (
                   <div className="rounded-2xl bg-[#DDF0FC]/55 border border-[#CBE7FA] p-4 sm:p-5 space-y-2">
-                    <h4 className="font-display text-lg font-bold text-[#1E5B8A] flex items-center gap-2">
+                    <h4 className="font-display text-lg font-bold text-[#202124] flex items-center gap-2">
                       <Target className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>Game Objective</span>
                     </h4>
@@ -471,11 +471,11 @@ export function GamePlayerOverlay({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {keyboardControlsText && (
                     <div className="rounded-2xl bg-[#FAF5E8] border border-[#EAE3CE] p-4 space-y-1.5">
-                      <h5 className="font-display text-base font-bold text-[#2B3445] flex items-center gap-2">
+                      <h5 className="font-display text-base font-bold text-[#202124] flex items-center gap-2">
                         <Keyboard className="w-4 h-4 text-[#4B3D8F] shrink-0" aria-hidden="true" />
                         <span>Keyboard Controls</span>
                       </h5>
-                      <p className="text-sm text-[#5A657A] leading-relaxed whitespace-pre-line break-words">
+                      <p className="text-sm text-[#202124] leading-relaxed whitespace-pre-line break-words">
                         {keyboardControlsText}
                       </p>
                     </div>
@@ -510,7 +510,7 @@ export function GamePlayerOverlay({
 
             {tipsText && (
               <div className="rounded-2xl bg-[#EAE5FA]/60 border border-[#DFD7F8] p-4 sm:p-5 space-y-2">
-                <h4 className="font-display text-lg font-bold text-[#4B3D8F] flex items-center gap-2">
+                <h4 className="font-display text-lg font-bold text-[#202124] flex items-center gap-2">
                   <Lightbulb className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Useful Tips</span>
                 </h4>
