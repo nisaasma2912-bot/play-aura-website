@@ -639,7 +639,7 @@ export default function App() {
                         <button type="button" onClick={() => setSearchQuery('')} className="bubble-button rounded-full bg-[#BFEAD6] px-6 py-2 text-sm font-bold text-[#1D6B52]">Clear Search</button>
                       </div>
                     )}
-                    <p className="text-center font-display text-lg sm:text-xl font-bold text-[#5A657A] pt-2">More games are coming soon</p>
+                    <p className="text-center font-display text-sm sm:text-base font-semibold text-[#5A657A] pt-0 leading-tight">More games are coming soon</p>
                   </>
                 )}
 
