@@ -23,6 +23,7 @@ import {
   UnauthorizedAdminError,
   deleteGameAdmin,
   fetchAllGamesForAdmin,
+  fetchAllGameReactionCountsAdmin,
   fetchAllSuggestionsWithRepliesAdmin,
   isSupabaseConfigured,
   signInAdmin,
@@ -76,8 +77,23 @@ export function AdminPortal({
   const [libraryError, setLibraryError] = useState<string | null>(null);
   const [libraryStatusFilter, setLibraryStatusFilter] = useState<'all' | GameStatus>('all');
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [adminSection, setAdminSection] = useState<'games' | 'suggestions'>('games');
+  const [adminSection, setAdminSection] = useState<'games' | 'suggestions' | 'reactions'>('games');
   const [newSuggestionsCount, setNewSuggestionsCount] = useState<number>(0);
+  const [reactionCounts, setReactionCounts] = useState<Array<{ gameId: string; likes: number; unlikes: number }>>([]);
+  const [loadingReactionCounts, setLoadingReactionCounts] = useState(false);
+  const [reactionCountsError, setReactionCountsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (adminSection !== 'reactions' || !session) return;
+    let cancelled = false;
+    setLoadingReactionCounts(true);
+    setReactionCountsError(null);
+    fetchAllGameReactionCountsAdmin()
+      .then((rows) => { if (!cancelled) setReactionCounts(rows); })
+      .catch((error) => { if (!cancelled) setReactionCountsError(error instanceof Error ? error.message : 'Unable to load reaction counts.'); })
+      .finally(() => { if (!cancelled) setLoadingReactionCounts(false); });
+    return () => { cancelled = true; };
+  }, [adminSection, session]);
 
   // Upload New Game section state
   const [uploadExpanded, setUploadExpanded] = useState(true);
@@ -604,6 +620,16 @@ export function AdminPortal({
         <button
           type="button"
           role="tab"
+          aria-selected={adminSection === 'reactions'}
+          onClick={() => setAdminSection('reactions')}
+          className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${adminSection === 'reactions' ? 'bg-[#EAE5FA] text-[#4B3D8F]' : 'text-[#5A657A] hover:text-[#2B3445]'}`}
+        >
+          <span>Game Reactions</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
           aria-selected={adminSection === 'suggestions'}
           onClick={() => setAdminSection('suggestions')}
           className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-colors cursor-pointer whitespace-nowrap ${
@@ -624,6 +650,33 @@ export function AdminPortal({
           session={session}
           onNewCountChange={setNewSuggestionsCount}
         />
+      ) : adminSection === 'reactions' ? (
+        <section className="rounded-[28px] bg-white border-2 border-[#CBE7FA] p-5 sm:p-7 bubble-shadow space-y-4">
+          <div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#2B3445]">Game Likes &amp; Unlikes</h2>
+            <p className="text-sm text-[#5A657A] mt-1">Only totals are shown. No visitor names, emails, or IDs are collected for this dashboard.</p>
+          </div>
+          {loadingReactionCounts ? (
+            <div className="py-8 text-center text-sm font-semibold text-[#5A657A]"><Loader2 className="inline w-5 h-5 animate-spin mr-2" />Loading reaction counts...</div>
+          ) : reactionCountsError ? (
+            <div className="rounded-xl bg-[#FCE8E8] p-4 text-sm text-[#9B3F4A]">{reactionCountsError}</div>
+          ) : (
+            <div className="divide-y divide-[#EAE3CE]">
+              {games.map((g) => {
+                const counts = reactionCounts.find((row) => row.gameId === g.id) || { likes: 0, unlikes: 0 };
+                return <div key={g.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-bold text-[#2B3445]">{g.title}</span>
+                  <div className="flex items-center gap-4 text-sm font-bold tabular-nums">
+                    <span className="text-[#1D6B52]">👍 {counts.likes}</span>
+                    <span className="text-[#9B3F4A]">👎 {counts.unlikes}</span>
+                  </div>
+                </div>;
+              })}
+              {games.length === 0 && <p className="py-5 text-sm text-[#5A657A]">No games found.</p>}
+            </div>
+          )}
+          <button type="button" onClick={() => { setAdminSection('games'); setAdminSection('reactions'); }} className="bubble-button rounded-full bg-[#EAE5FA] px-4 py-2 text-sm font-bold text-[#4B3D8F]">Refresh counts</button>
+        </section>
       ) : (
         <>
           {/* Real Library Counts */}
