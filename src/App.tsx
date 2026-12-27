@@ -581,6 +581,8 @@ export default function App() {
             void loadVisitorInbox(true);
           }}
           unreadNotificationsCount={inboxUnreadCount}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
         />
       )}
 
@@ -599,15 +601,8 @@ export default function App() {
         <div className={activeGame ? 'hidden' : undefined}>
           {activeView === 'home' && (
             <>
-              {/* Search Box */}
-              <section className="pt-8 sm:pt-12 pb-6 sm:pb-8 px-4 sm:px-6">
-                <div className="max-w-5xl mx-auto">
-                  <SearchBar query={searchQuery} onQueryChange={setSearchQuery} />
-                </div>
-              </section>
-
               {/* Category rows */}
-              <section aria-label="Game categories" className="w-full mx-auto px-3 sm:px-6 lg:px-8 pt-2 pb-12 md:pb-6 space-y-7">
+              <section aria-label="Game categories" className="w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-12 md:pb-6 space-y-7">
                 {loadingGames ? (
                   <div className="max-w-md mx-auto rounded-[32px] bg-white/95 border-2 border-[#CBE7FA] p-8 text-center bubble-shadow">
                     <Loader2 className="w-7 h-7 animate-spin text-[#1E5B8A] mx-auto mb-2" aria-hidden="true" />
