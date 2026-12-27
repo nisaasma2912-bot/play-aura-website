@@ -1,5 +1,6 @@
 import type { ActiveView } from '../types/game';
 import { FloatingSocialButtons } from './FloatingSocialButtons';
+import { SearchBar } from './SearchBar';
 
 export type { ActiveView };
 
@@ -11,6 +12,8 @@ interface HeaderProps {
   onOpenSuggestion: () => void;
   onOpenNotifications: () => void;
   unreadNotificationsCount: number;
+  searchQuery: string;
+  onSearchQueryChange: (value: string) => void;
 }
 
 export function Header({
@@ -19,15 +22,17 @@ export function Header({
   onOpenSuggestion,
   onOpenNotifications,
   unreadNotificationsCount,
+  searchQuery,
+  onSearchQueryChange,
 }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-[#CBE7FA]/80">
-      <div className="max-w-7xl mx-auto w-full px-1 sm:px-8 min-h-[60px] sm:min-h-[88px] flex items-center justify-between gap-0.5 sm:gap-4">
+      <div className="max-w-7xl mx-auto w-full px-2 sm:px-8 min-h-[60px] sm:min-h-[88px] flex items-center justify-between gap-2 sm:gap-4">
         <button
           type="button"
           onClick={() => onNavigate('home')}
           aria-label="Play Aura home"
-          className="flex min-w-0 items-center justify-start gap-1 sm:gap-3 text-left whitespace-nowrap shrink rounded-2xl py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8AD8B5]"
+          className="flex min-w-0 items-center justify-start gap-1 sm:gap-3 text-left whitespace-nowrap shrink-0 rounded-2xl py-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8AD8B5]"
         >
           <img
             src={LOGO_SRC}
@@ -46,6 +51,12 @@ export function Header({
             </span>
           )}
         </button>
+
+        {activeView === 'home' && (
+          <div className="flex-1 min-w-0 max-w-2xl px-0.5 sm:px-3">
+            <SearchBar query={searchQuery} onQueryChange={onSearchQueryChange} />
+          </div>
+        )}
 
         {activeView !== 'admin' && (
           <div className="flex items-center justify-end shrink-0">
