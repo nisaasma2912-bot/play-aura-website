@@ -298,7 +298,7 @@ export function GamePlayerOverlay({
 
       {/* Game viewport with compact recommendations on both sides */}
       <div className="game-player-layout w-full max-w-none mx-auto grid grid-cols-1 sm:grid-cols-[clamp(80px,8vw,128px)_minmax(0,1fr)_clamp(80px,8vw,128px)] gap-2 sm:gap-3 items-start">
-        <aside aria-label="Recommended games left" className="hidden sm:flex flex-col gap-2 content-start">
+        <aside aria-label="Recommended games left" className="hidden sm:flex flex-col gap-2 content-start pt-12 sm:pt-14">
           {recommendationGames.map((item, index) => (
             <button key={'left-' + item.id} type="button" onClick={() => onPlayRecommendation(item)} title={item.title} aria-label={'Play ' + item.title} className="w-full min-w-0 rounded-lg sm:rounded-xl border border-[#CBE7FA] bg-white p-1 sm:p-1.5 flex flex-col items-center gap-1 hover:bg-[#EAF7FF] cursor-pointer">
               <div className="w-full aspect-[4/3] overflow-hidden rounded-md bg-[#FAF5E8]">
@@ -388,7 +388,7 @@ export function GamePlayerOverlay({
         </div>
         {reactionError && <p role="status" className="text-center text-xs text-[#9B3F4A] pb-2">{reactionError}</p>}
         </div>
-        <aside aria-label="Recommended games right" className="hidden sm:flex flex-col gap-2 content-start">
+        <aside aria-label="Recommended games right" className="hidden sm:flex flex-col gap-2 content-start pt-12 sm:pt-14">
           {recommendationGames.map((item, index) => (
             <button key={'right-' + item.id} type="button" onClick={() => onPlayRecommendation(item)} title={item.title} aria-label={'Play ' + item.title} className="w-full min-w-0 rounded-lg sm:rounded-xl border border-[#CBE7FA] bg-white p-1 sm:p-1.5 flex flex-col items-center gap-1 hover:bg-[#EAF7FF] cursor-pointer">
               <div className="w-full aspect-[4/3] overflow-hidden rounded-md bg-[#FAF5E8]">
