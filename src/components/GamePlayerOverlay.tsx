@@ -149,16 +149,10 @@ export function GamePlayerOverlay({
           throw new Error(`Could not load game entry (${res.status}).`);
         }
 
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (contentType.includes('text/html')) {
-          if (!cancelled) {
-            setResolvedSrcDoc(undefined);
-            setResolvedSrcUrl(entryUrl);
-            setLoadingEntry(false);
-          }
-          return;
-        }
-
+        // Always render the fetched HTML through srcDoc with a game-folder base URL.
+        // Storage may correctly return text/html while the game's built HTML still contains
+        // root-relative /assets/... paths. Loading that URL directly makes those paths resolve
+        // against the Play Aura origin instead of this game's storage folder, causing a blank game.
         const htmlText = await res.text();
         const baseDirUrl = entryUrl.slice(0, entryUrl.lastIndexOf('/') + 1);
         const preparedHtml = injectBaseHref(htmlText, baseDirUrl);
