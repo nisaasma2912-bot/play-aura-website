@@ -762,7 +762,7 @@ function AllGamesGrid({
   return (
     <section aria-label="All Games" className="space-y-3">
       <h2 className="font-display text-xl sm:text-2xl font-bold text-[#2B3445]">All Games</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-5">
         {games.map((game, index) => (
           <GameCard key={game.id} game={game} index={index} onPlay={onPlay} />
         ))}
