@@ -47,7 +47,7 @@ export function GameCard({ game, index, onPlay, compact = false }: GameCardProps
           alt={`${game.title} game thumbnail`}
           title={game.title}
           fallbackBg={theme.fallbackBg}
-          loading={index < 6 ? 'eager' : 'lazy'}
+          loading={index < 18 ? 'eager' : 'lazy'}
           imgClassName="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       </div>
