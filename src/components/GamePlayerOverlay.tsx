@@ -285,7 +285,7 @@ export function GamePlayerOverlay({
         type="button"
         onClick={handleSafeClose}
         aria-label="Back to games"
-        className="fixed top-3 left-3 sm:top-4 sm:left-4 z-40 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border-2 border-[#CBE7FA] text-[#2B3445] hover:bg-[#D8F3E5] bubble-shadow cursor-pointer"
+        className="game-player-back-button fixed top-3 left-3 sm:top-4 sm:left-4 z-40 inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/95 border-2 border-[#CBE7FA] text-[#2B3445] hover:bg-[#D8F3E5] bubble-shadow cursor-pointer"
       >
         <ArrowLeft className="w-5 h-5" aria-hidden="true" />
       </button>
