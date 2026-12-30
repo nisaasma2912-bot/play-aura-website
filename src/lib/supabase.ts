@@ -461,10 +461,52 @@ export async function updateGameAdmin(
     thumbnailUrl: string;
     thumbnailFile?: File | null;
     status: GameStatus;
+    replacementEntryPath?: string | null;
+    replacementFiles?: ExtractedGameFile[] | null;
+    onProgress?: (label: string, percent: number) => void;
     onSchemaFallbackWarning?: (message: string) => void;
   }
 ): Promise<GameRecord> {
   if (!supabase) throw new Error('Supabase is not connected.');
+
+  let nextStoragePath = game.storagePath || '';
+  let nextGameEntryUrl = game.gameEntryUrl;
+  let stagedGameFolder: string | null = null;
+  const oldStoragePath = game.storagePath || null;
+
+  if (updates.replacementFiles?.length) {
+    if (!updates.replacementEntryPath) throw new Error('The replacement ZIP has no valid index.html entry file.');
+    stagedGameFolder = `${game.slug}-revision-${Date.now().toString(36)}`;
+    const uploadedPaths: string[] = [];
+    try {
+      const batchSize = 4;
+      for (let i = 0; i < updates.replacementFiles.length; i += batchSize) {
+        const batch = updates.replacementFiles.slice(i, i + batchSize);
+        const results = await Promise.allSettled(batch.map(async (file) => {
+          const path = `${stagedGameFolder}/${file.relativePath}`;
+          const blob = new Blob([new Uint8Array(file.data)], { type: file.contentType });
+          const { error } = await supabase!.storage.from(GAMES_BUCKET).upload(path, blob, {
+            contentType: file.contentType,
+            upsert: false,
+          });
+          if (error) throw new Error(formatStorageErrorMessage(`Failed uploading "${file.relativePath}"`, GAMES_BUCKET, error as { message?: string; statusCode?: string | number; error?: string }));
+          uploadedPaths.push(path);
+          return path;
+        }));
+        const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+        if (failed) throw failed.reason;
+        updates.onProgress?.(`Uploading replacement game (${Math.min(i + batch.length, updates.replacementFiles.length)}/${updates.replacementFiles.length})...`, Math.round(((i + batch.length) / updates.replacementFiles.length) * 85));
+      }
+      const entryPath = `${stagedGameFolder}/${updates.replacementEntryPath}`;
+      const { data: publicEntry } = supabase.storage.from(GAMES_BUCKET).getPublicUrl(entryPath);
+      if (!publicEntry?.publicUrl) throw new Error('Replacement files uploaded, but no public game URL was returned.');
+      nextStoragePath = stagedGameFolder;
+      nextGameEntryUrl = publicEntry.publicUrl;
+    } catch (error) {
+      if (uploadedPaths.length) await supabase.storage.from(GAMES_BUCKET).remove(uploadedPaths);
+      throw error;
+    }
+  }
 
   let nextThumbUrl = updates.thumbnailUrl.trim() || game.thumbnailUrl || '';
   if (updates.thumbnailFile) {
@@ -500,6 +542,8 @@ export async function updateGameAdmin(
     status: updates.status,
     is_published: updates.status === 'published',
     categories: updates.categories,
+    storage_path: nextStoragePath || null,
+    game_entry_url: nextGameEntryUrl,
     updated_at: new Date().toISOString(),
   };
 
@@ -562,8 +606,22 @@ export async function updateGameAdmin(
   }
 
   if (error || !data) {
+    if (stagedGameFolder) {
+      const stagedPaths = await listFolderRecursive(supabase, stagedGameFolder).catch(() => []);
+      if (stagedPaths.length) await supabase.storage.from(GAMES_BUCKET).remove(stagedPaths);
+    }
     throw new Error(error?.message || 'Could not update game.');
   }
+
+  // The database now points to the verified replacement. Only now remove the previous version.
+  if (stagedGameFolder && oldStoragePath && oldStoragePath !== stagedGameFolder) {
+    const oldPaths = await listFolderRecursive(supabase, oldStoragePath).catch(() => []);
+    if (oldPaths.length) {
+      const { error: cleanupError } = await supabase.storage.from(GAMES_BUCKET).remove(oldPaths);
+      if (cleanupError) console.error('Play Aura old game revision cleanup failed:', cleanupError.message);
+    }
+  }
+  updates.onProgress?.('Game updated successfully.', 100);
   return mapDbRow(data as DbGameRow);
 }
 
