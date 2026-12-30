@@ -135,7 +135,11 @@ export function AdminPortal({
   const [editThumbFile, setEditThumbFile] = useState<File | null>(null);
   const [editThumbPreviewUrl, setEditThumbPreviewUrl] = useState<string>('');
   const [editStatus, setEditStatus] = useState<GameStatus>('draft');
+  const [editZipFile, setEditZipFile] = useState<File | null>(null);
+  const [editZipValidation, setEditZipValidation] = useState<ZipValidationResult | null>(null);
+  const [validatingEditZip, setValidatingEditZip] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editProgress, setEditProgress] = useState({ label: '', percent: 0 });
   const [editError, setEditError] = useState<string | null>(null);
 
   // Delete confirmation modal state
@@ -344,7 +348,27 @@ export function AdminPortal({
     }
   };
 
+  const handleEditZipSelect = async (file: File | null) => {
+    setEditZipFile(file);
+    setEditZipValidation(null);
+    setEditError(null);
+    if (!file) return;
+    setValidatingEditZip(true);
+    try {
+      const result = await validateAndExtractGameZip(file);
+      setEditZipValidation(result);
+      if (!result.valid) setEditError('The replacement ZIP did not pass validation.');
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : 'Could not validate replacement ZIP.');
+    } finally {
+      setValidatingEditZip(false);
+    }
+  };
+
   const openEditModal = (g: GameRecord) => {
+    setEditZipFile(null);
+    setEditZipValidation(null);
+    setEditProgress({ label: '', percent: 0 });
     setEditingGame(g);
     setEditTitle(g.title);
     setEditDesc(g.description);
@@ -368,7 +392,12 @@ export function AdminPortal({
       setEditError('Game title is required.');
       return;
     }
+    if (editZipFile && (!editZipValidation?.valid || !editZipValidation.entryPath)) {
+      setEditError('Please wait for ZIP validation or choose a valid HTML5 game ZIP.');
+      return;
+    }
     setSavingEdit(true);
+    setEditProgress({ label: 'Saving game details...', percent: 5 });
     setEditError(null);
     let fallbackWarning: string | null = null;
     try {
@@ -385,18 +414,22 @@ export function AdminPortal({
         thumbnailUrl: editThumbUrl,
         thumbnailFile: editThumbFile,
         status: editStatus,
+        replacementEntryPath: editZipValidation?.entryPath,
+        replacementFiles: editZipValidation?.valid ? editZipValidation.files : null,
+        onProgress: (label, percent) => setEditProgress({ label, percent }),
         onSchemaFallbackWarning: (msg) => {
           fallbackWarning = msg;
         },
       });
       setGames((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       onLibraryUpdated();
-      setActionNotice(fallbackWarning || `Saved changes to "${updated.title}".`);
+      setActionNotice(fallbackWarning || (editZipFile ? `"${updated.title}" updated and its game files replaced successfully.` : `Saved changes to "${updated.title}".`));
       setEditingGame(null);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : 'Could not save changes.');
     } finally {
       setSavingEdit(false);
+      setEditProgress({ label: '', percent: 0 });
     }
   };
 
@@ -1310,6 +1343,21 @@ export function AdminPortal({
                 </select>
               </div>
 
+              <div className="rounded-2xl bg-[#DDF0FC]/45 border border-[#CBE7FA] p-4 space-y-2">
+                <label htmlFor="ed-game-zip" className="block text-sm font-bold text-[#2B3445]">Replace Game ZIP (optional)</label>
+                <p className="text-xs text-[#5A657A]">Current game stays live until the new ZIP uploads successfully and the existing game record is updated.</p>
+                <input
+                  id="ed-game-zip"
+                  type="file"
+                  accept=".zip,application/zip"
+                  onChange={(e) => void handleEditZipSelect(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-[#5A657A] file:mr-3 file:rounded-full file:border-0 file:bg-[#EAE5FA] file:px-4 file:py-2 file:text-xs file:font-bold file:text-[#4B3D8F] cursor-pointer"
+                />
+                {editZipFile && <p className="text-xs font-semibold text-[#1E5B8A] break-all">Selected: {editZipFile.name}</p>}
+                {validatingEditZip && <p className="text-xs font-bold text-[#1E5B8A]">Validating replacement ZIP...</p>}
+                {editZipValidation && <p className={`text-xs font-bold ${editZipValidation.valid ? 'text-[#1D6B52]' : 'text-[#9B3F4A]'}`}>{editZipValidation.valid ? `Valid ZIP: ${editZipValidation.fileCount} files · ${editZipValidation.entryPath}` : editZipValidation.errors.join(' ')}</p>}
+              </div>
+
               <div>
                 <label htmlFor="ed-thumb-file" className="block text-sm font-bold text-[#2B3445] mb-1">
                   Replace Thumbnail Image (optional)
@@ -1442,6 +1490,13 @@ export function AdminPortal({
                 </div>
               </div>
 
+              {savingEdit && editProgress.label && (
+                <div className="rounded-xl bg-[#DDF0FC] p-3 text-xs font-bold text-[#1E5B8A]" role="status">
+                  <div className="flex justify-between gap-2"><span>{editProgress.label}</span><span>{editProgress.percent}%</span></div>
+                  <div className="mt-2 h-2 rounded-full bg-white overflow-hidden"><div className="h-full rounded-full bg-[#8AC5F0] transition-all" style={{ width: `${editProgress.percent}%` }} /></div>
+                </div>
+              )}
+
               {editError && (
                 <div className="rounded-2xl bg-[#FAF5E8] border border-[#C8BCF2] p-3 text-xs font-bold text-[#4B3D8F]">
                   {editError}
@@ -1462,7 +1517,7 @@ export function AdminPortal({
                   disabled={savingEdit}
                   className="bubble-button rounded-full bg-[#DFD7F8] hover:bg-[#CFC4F5] px-6 py-2.5 text-sm font-bold text-[#4B3D8F] cursor-pointer"
                 >
-                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                  {savingEdit ? 'Saving...' : editZipFile ? 'Save Changes & Replace Game' : 'Save Changes'}
                 </button>
               </div>
             </form>
