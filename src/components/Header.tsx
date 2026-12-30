@@ -53,7 +53,7 @@ export function Header({
         </button>
 
         {activeView === 'home' && (
-          <div className="flex-1 min-w-0 max-w-2xl px-0.5 sm:px-3">
+          <div className="hidden sm:block flex-1 min-w-0 max-w-2xl px-0.5 sm:px-3">
             <SearchBar query={searchQuery} onQueryChange={onSearchQueryChange} />
           </div>
         )}
@@ -68,6 +68,11 @@ export function Header({
           </div>
         )}
       </div>
+      {activeView === 'home' && (
+        <div className="sm:hidden w-full px-3 pb-3 pt-1">
+          <SearchBar query={searchQuery} onQueryChange={onSearchQueryChange} />
+        </div>
+      )}
     </header>
   );
 }
