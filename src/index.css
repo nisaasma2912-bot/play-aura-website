@@ -65,6 +65,16 @@
 
 
 /* Keep the mobile-only thumbnail preview hidden on desktop. */
+/* Back navigation is desktop-only; mobile/tablet use device/browser navigation. */
+@media (max-width: 1023px) {
+  .game-player-back-button { display: none !important; }
+}
+
+/* Mobile search sits beneath the complete top navigation row. */
+@media (max-width: 639px) {
+  header > div:first-child { min-height: 58px; }
+}
+
 @media (min-width: 768px) {
   .mobile-game-preview-card { display: none !important; }
 }
